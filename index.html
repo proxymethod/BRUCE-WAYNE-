@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe — Neon</title>
+  <style>
+    :root{
+      --bg1:#0b0820;
+      --bg2:#2b0f4a;
+      --neon-o: #5ee7ff;
+      --neon-x: #f5d0ff;
+      --card: rgba(255,255,255,0.03);
+      --glass: rgba(255,255,255,0.03);
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      background: radial-gradient( circle at 10% 20%, rgba(94,231,255,0.06), transparent 10%),
+                  radial-gradient( circle at 80% 80%, rgba(245,208,255,0.04), transparent 15%),
+                  linear-gradient(180deg,var(--bg1), var(--bg2));
+      color: #fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      box-sizing:border-box;
+    }
+
+    .app {
+      width:100%;
+      max-width:420px;
+      min-height:640px;
+      aspect-ratio: 9/16;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:18px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      padding:18px;
+      box-sizing:border-box;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:12px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .title {
+      margin-top:6px;
+      text-align:center;
+      width:100%;
+    }
+    .title h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:1px;
+      color: #dfeafc;
+    }
+    .subtitle{
+      font-size:12px;
+      opacity:0.8;
+    }
+
+    /* Start Screen */
+    .start-screen{
+      width:100%;
+      height:100%;
+      position:absolute;
+      left:0;top:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:40;
+      backdrop-filter: blur(6px) saturate(120%);
+      background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.45));
+      flex-direction:column;
+      gap:18px;
+      padding:24px;
+      box-sizing:border-box;
+    }
+    .start-btn{
+      background: linear-gradient(90deg, rgba(94,231,255,0.18), rgba(245,208,255,0.14));
+      border: 1px solid rgba(255,255,255,0.06);
+      padding:14px 26px;
+      border-radius:12px;
+      font-size:18px;
+      cursor:pointer;
+      color:#e8fbff;
+      box-shadow: 0 6px 18px rgba(94,231,255,0.06), 0 1px 0 rgba(255,255,255,0.02) inset;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .start-btn:active{ transform: translateY(2px) }
+
+    /* Board container */
+    .board-wrap{
+      width:100%;
+      flex:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+
+    .board {
+      width:88%;
+      max-width:360px;
+      aspect-ratio:1/1;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+      border-radius:14px;
+      padding:12px;
+      box-sizing:border-box;
+      display:grid;
+      grid-template-columns: repeat(3,1fr);
+      grid-template-rows: repeat(3,1fr);
+      gap:12px;
+      position:relative;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+
+    .cell{
+      background: rgba(255,255,255,0.015);
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:42px;
+      user-select:none;
+      -webkit-user-select:none;
+      touch-action: manipulation;
+      cursor:pointer;
+      position:relative;
+      transition: transform .08s ease;
+    }
+    .cell:active{ transform: scale(.98) }
+
+    .cell .xo {
+      font-weight:700;
+      text-shadow: 0 0 12px rgba(255,255,255,0.02);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:76%;
+      height:76%;
+      border-radius:50%;
+    }
+
+    .o {
+      color: var(--neon-o);
+      filter: drop-shadow(0 0 12px rgba(94,231,255,0.24)) drop-shadow(0 0 36px rgba(94,231,255,0.08));
+      font-size:36px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:6px;
+    }
+    .x {
+      color: var(--neon-x);
+      filter: drop-shadow(0 0 8px rgba(245,208,255,0.16)) drop-shadow(0 0 28px rgba(245,208,255,0.06));
+      font-size:44px;
+    }
+
+    /* Win line */
+    .win-line{
+      position:absolute;
+      left:0;top:0;
+      width:100%;height:100%;
+      pointer-events:none;
+      z-index:30;
+    }
+    .line {
+      position:absolute;
+      left:0;top:0;
+      height:6px;
+      background: linear-gradient(90deg, rgba(94,231,255,0.9), rgba(245,208,255,0.75));
+      border-radius:6px;
+      transform-origin:center;
+      box-shadow: 0 6px 28px rgba(94,231,255,0.2), 0 0 40px rgba(245,208,255,0.06);
+      opacity:0;
+      transition: opacity .18s ease, transform .28s cubic-bezier(.2,.9,.3,1);
+    }
+    .line.show{ opacity:1 }
+
+    /* Bottom stats & controls */
+    .controls{
+      width:100%;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      box-sizing:border-box;
+    }
+    .score {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:14px;
+      padding:8px 12px;
+      border-radius:12px;
+      background: rgba(255,255,255,0.02);
+    }
+    .btns{ display:flex; gap:8px; }
+    .small-btn{
+      padding:8px 12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.04);
+      background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.01));
+      font-size:13px;
+      cursor:pointer;
+    }
+
+    .message {
+      text-align:center;
+      font-size:15px;
+      padding:8px 12px;
+      border-radius:10px;
+      background: rgba(255,255,255,0.02);
+      width:100%;
+    }
+
+    /* Responsive font scaling for smaller screens */
+    @media (max-width:380px){
+      .cell { font-size:36px }
+      .o{ font-size:30px }
+      .x{ font-size:38px }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Tic Tac Toe neon">
+    <div class="title">
+      <h1>OX — Tic Tac Toe</h1>
+      <div class="subtitle">Player (O) vs Computer (X)</div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" aria-live="polite" aria-label="Game board">
+        <!-- 9 cells -->
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+
+        <div class="win-line" id="winLine" aria-hidden="true">
+          <div class="line" id="lineEl"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="message" id="message">Tap "Start Game" to begin</div>
+
+    <div class="controls">
+      <div class="score">
+        <div>Player O: <strong id="scoreO">0</strong></div>
+        <div style="margin-left:8px">Computer X: <strong id="scoreX">0</strong></div>
+      </div>
+      <div class="btns">
+        <button class="small-btn" id="restartBtn" title="Reset board">Restart</button>
+        <button class="small-btn" id="homeBtn" title="Go home">Home</button>
+      </div>
+    </div>
+
+    <div class="start-screen" id="startScreen" aria-hidden="false">
+      <div style="text-align:center">
+        <h2 style="margin:0 0 6px 0; color:#e8fbff">Welcome</h2>
+        <div style="opacity:.85; font-size:14px">Tap Start Game to play — you are <strong>O</strong></div>
+      </div>
+      <button class="start-btn" id="startBtn">Start Game</button>
+
+      <div style="display:flex; gap:12px; margin-top:18px; align-items:center">
+        <div style="font-size:13px; opacity:0.9">Difficulty:</div>
+        <select id="difficulty" style="padding:8px 10px; border-radius:8px; border:none; background: rgba(0,0,0,0.3); color:#fff;">
+          <option value="hard">Hard (optimal)</option>
+          <option value="medium">Medium</option>
+          <option value="easy">Easy</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Game variables
+    const startScreen = document.getElementById('startScreen');
+    const startBtn = document.getElementById('startBtn');
+    const boardEl = document.getElementById('board');
+    const cells = Array.from(document.querySelectorAll('.cell'));
+    const messageEl = document.getElementById('message');
+    const lineEl = document.getElementById('lineEl');
+    const winLineWrap = document.getElementById('winLine');
+    const restartBtn = document.getElementById('restartBtn');
+    const homeBtn = document.getElementById('homeBtn');
+    const scoreOEl = document.getElementById('scoreO');
+    const scoreXEl = document.getElementById('scoreX');
+    const diffSelect = document.getElementById('difficulty');
+
+    let board = Array(9).fill(null); // null, 'O', 'X'
+    let player = 'O';
+    let computer = 'X';
+    let isPlayerTurn = true;
+    let gameOver = true;
+    let score = {O:0, X:0};
+    let difficulty = 'hard';
+
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function startGame(){
+      difficulty = diffSelect.value || 'hard';
+      startScreen.style.display = 'none';
+      startScreen.setAttribute('aria-hidden','true');
+      resetBoard();
+      gameOver = false;
+      isPlayerTurn = true; // Player goes first as O
+      messageEl.textContent = "Your turn (O)";
+    }
+
+    function goHome(){
+      startScreen.style.display = '';
+      startScreen.setAttribute('aria-hidden','false');
+      messageEl.textContent = 'Tap "Start Game" to begin';
+      resetBoard(true);
+      gameOver = true;
+    }
+
+    startBtn.addEventListener('click', startGame);
+    homeBtn.addEventListener('click', goHome);
+
+    // Restart current match (doesn't go to home)
+    restartBtn.addEventListener('click', () => {
+      resetBoard();
+      gameOver = false;
+      isPlayerTurn = true;
+      messageEl.textContent = "Your turn (O)";
+    });
+
+    function resetBoard(cleanScores=false){
+      board = Array(9).fill(null);
+      cells.forEach(c=>{
+        c.innerHTML = '';
+      });
+      hideWinLine();
+      gameOver = false;
+      isPlayerTurn = true;
+      if(cleanScores){
+        score = {O:0, X:0};
+        scoreOEl.textContent = '0';
+        scoreXEl.textContent = '0';
+      }
+    }
+
+    // Click/tap handler for cells
+    cells.forEach(cell => {
+      cell.addEventListener('click', () => {
+        if(gameOver) return;
+        const idx = Number(cell.dataset.index);
+        if(board[idx]) return;
+        if(!isPlayerTurn) return;
+        makeMove(idx, player);
+      });
+      // enable keyboard accessibility
+      cell.setAttribute('tabindex','0');
+      cell.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cell.click();
+        }
+      });
+    });
+
+    function makeMove(index, who){
+      if(board[index] || gameOver) return;
+      board[index] = who;
+      renderCell(index, who);
+
+      const win = checkWin(board);
+      if(win){
+        gameOver = true;
+        showWin(win.line, win.winner);
+        updateScore(win.winner);
+        messageEl.textContent = win.winner === player ? "You win!" : "Computer wins!";
+        return;
+      }
+      if(board.every(Boolean)){
+        gameOver = true;
+        messageEl.textContent = "It's a draw!";
+        return;
+      }
+
+      isPlayerTurn = (who !== player);
+      if(isPlayerTurn){
+        messageEl.textContent = "Your turn (O)";
+      } else {
+        messageEl.textContent = "Computer thinking...";
+        // small delay for nicer UX
+        setTimeout(() => {
+          const aiMove = chooseMove(board.slice(), computer, difficulty);
+          makeMove(aiMove, computer);
+        }, 350);
+      }
+    }
+
+    function renderCell(index, who){
+      const el = cells[index];
+      el.innerHTML = '';
+      const span = document.createElement('div');
+      span.className = 'xo ' + (who === 'O' ? 'o' : 'x');
+      span.textContent = who;
+      el.appendChild(span);
+    }
+
+    function checkWin(bd){
+      for(let combo of wins){
+        const [a,b,c] = combo;
+        if(bd[a] && bd[a] === bd[b] && bd[a] === bd[c]){
+          return { winner: bd[a], line: combo };
+        }
+      }
+      return null;
+    }
+
+    function updateScore(winner){
+      if(!winner) return;
+      score[winner] = (score[winner] || 0) + 1;
+      scoreOEl.textContent = score['O'] || 0;
+      scoreXEl.textContent = score['X'] || 0;
+    }
+
+    // Show animated line over the three winning cells
+    function showWin(lineIndices, winner){
+      // compute positions of the cells relative to board
+      const rect = boardEl.getBoundingClientRect();
+      const c0 = cells[lineIndices[0]].getBoundingClientRect();
+      const c2 = cells[lineIndices[2]].getBoundingClientRect();
+
+      const center0 = { x: c0.left + c0.width/2 - rect.left, y: c0.top + c0.height/2 - rect.top };
+      const center2 = { x: c2.left + c2.width/2 - rect.left, y: c2.top + c2.height/2 - rect.top };
+
+      const dx = center2.x - center0.x;
+      const dy = center2.y - center0.y;
+      const length = Math.sqrt(dx*dx + dy*dy);
+
+      // position and rotate lineEl
+      lineEl.style.width = length + 'px';
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      // place center at midpoint
+      const midx = (center0.x + center2.x) / 2;
+      const midy = (center0.y + center2.y) / 2;
+
+      lineEl.style.left = (midx - length/2) + 'px';
+      lineEl.style.top = (midy - 3) + 'px'; // 3 is half of line height (6)
+      lineEl.style.transform = `rotate(${angle}deg) scaleX(0)`;
+      lineEl.classList.add('show');
+      // animate scale to 1
+      requestAnimationFrame(()=> {
+        lineEl.style.transform = `rotate(${angle}deg) scaleX(1)`;
+      });
+
+      // keep color glow based on winner
+      if(winner === player){
+        lineEl.style.background = 'linear-gradient(90deg, rgba(94,231,255,0.98), rgba(94,231,255,0.65))';
+      } else {
+        lineEl.style.background = 'linear-gradient(90deg, rgba(245,208,255,0.98), rgba(245,208,255,0.65))';
+      }
+    }
+
+    function hideWinLine(){
+      lineEl.style.transform = 'scaleX(0)';
+      lineEl.classList.remove('show');
+      lineEl.style.width = '0px';
+    }
+
+    // AI decision
+    function chooseMove(state, who, difficulty){
+      // Easy: random from available
+      const avail = state.map((v,i)=>v?null:i).filter(v=>v!==null);
+      if(difficulty === 'easy'){
+        return avail[Math.floor(Math.random() * avail.length)];
+      }
+      if(difficulty === 'medium'){
+        // 50% random, otherwise optimal
+        if(Math.random() < 0.5){
+          return avail[Math.floor(Math.random() * avail.length)];
+        }
+      }
+      // Hard: minimax optimal
+      const best = minimax(state, who, computer, player);
+      return best.index;
+    }
+
+    function minimax(newBoard, currentPlayer, aiPlayer, huPlayer){
+      // available spots
+      const avail = newBoard.map((v,i)=>v?null:i).filter(v=>v!==null);
+
+      // check terminal states
+      const winInfo = checkWin(newBoard);
+      if(winInfo){
+        if(winInfo.winner === aiPlayer) return { score: 10 };
+        else if(winInfo.winner === huPlayer) return { score: -10 };
+      }
+      if(avail.length === 0) return { score: 0 };
+
+      const moves = [];
+
+      for(let i = 0; i < avail.length; i++){
+        const idx = avail[i];
+        const move = {};
+        move.index = idx;
+        newBoard[idx] = currentPlayer;
+
+        const result = minimax(newBoard, currentPlayer === aiPlayer ? huPlayer : aiPlayer, aiPlayer, huPlayer);
+        move.score = result.score;
+
+        // undo move
+        newBoard[idx] = null;
+        moves.push(move);
+      }
+
+      // choose best depending on who is current player
+      let bestMove;
+      if(currentPlayer === aiPlayer){
+        let bestScore = -Infinity;
+        for(let m of moves){
+          if(m.score > bestScore){
+            bestScore = m.score;
+            bestMove = m;
+          }
+        }
+      } else {
+        let bestScore = Infinity;
+        for(let m of moves){
+          if(m.score < bestScore){
+            bestScore = m.score;
+            bestMove = m;
+          }
+        }
+      }
+      return bestMove;
+    }
+
+    // On window resize, hide line (so calculated positions don't get stale)
+    window.addEventListener('resize', () => {
+      if(!gameOver) hideWinLine();
+    });
+
+    // Optional: allow clicking board when it's computer's turn? we blocked it.
+
+    // initial home state
+    goHome();
+
+    // Accessibility: announce changes to message
+    // Everything handled through messageEl which is aria-live polite
+  </script>
+</body>
+</html>
